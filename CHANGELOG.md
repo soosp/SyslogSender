@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- ESP8266 builds failed in `SyslogSender.cpp` ("missing binary operator before
+  token \"(\""): the ESP32 core-version test was joined to `defined()` with
+  `&&`, and the preprocessor parses `ESP_ARDUINO_VERSION_VAL(3, 0, 0)` even when
+  `defined(ARDUINO_ARCH_ESP32)` is false — on ESP8266 that macro does not
+  exist. The test is now nested inside the ESP32 branch.
+
 ## [0.2.2] - 2026-11-19
 
 ### Fixed

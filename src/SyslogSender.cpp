@@ -74,9 +74,17 @@ bool SyslogSender::resolveTarget() {
     }
     IPAddress ip;
     bool ok = false;
-#if defined(ARDUINO_ARCH_ESP32) && ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
+// Nested, not joined with &&: the preprocessor parses the whole of an #if
+// before it evaluates any of it, and on a core without
+// ESP_ARDUINO_VERSION_VAL (ESP8266) the function-like macro call is a
+// syntax error even behind a false defined().
+#if defined(ARDUINO_ARCH_ESP32)
+#  if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
     ok = Network.hostByName(_target, ip) == 1;   // any interface: WiFi, Ethernet, PPP
-#elif defined(ARDUINO_ARCH_ESP32) || defined(ARDUINO_ARCH_ESP8266)
+#  else
+    ok = WiFi.hostByName(_target, ip) == 1;
+#  endif
+#elif defined(ARDUINO_ARCH_ESP8266)
     ok = WiFi.hostByName(_target, ip) == 1;
 #elif defined(ARDUINO_ARCH_AVR)
     DNSClient dns;
