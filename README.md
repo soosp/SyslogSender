@@ -33,6 +33,10 @@ On the wire:
 - **Thread-safe on ESP32.** `send()` may be called from any task; the UDP
   object is behind a mutex with a short timeout (`SYSLOG_SENDER_MUTEX_MS`), and
   a caller that cannot get it drops rather than waits. Never call from an ISR.
+  A message sent from the lwIP core's own context — an lwIP callback, such as
+  the SNTP time-sync notification — is dropped and counted: the send would
+  wait on the TCP/IP thread, which is the caller, and the network stack would
+  stop for good.
 - **Timestamps from your clock.** `setClock()` takes a function that says
   whether the wall clock is to be trusted and what it reads; until it is, the
   NILVALUE is sent and the receiver stamps the line on arrival.

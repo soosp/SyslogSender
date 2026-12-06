@@ -1,5 +1,9 @@
 #include "SyslogSender.h"
 
+#if defined(ARDUINO_ARCH_ESP32)
+#  include <lwip/sys.h>   // sys_thread_tcpip(): is this the lwIP core's own context?
+#endif
+
 SyslogSender::SyslogSender() {
 #if defined(ARDUINO_ARCH_ESP32)
     _mutex = xSemaphoreCreateMutex();
@@ -224,6 +228,16 @@ bool SyslogSender::vsendf_P(uint8_t severity, const char* msgid, PGM_P fmt, va_l
 }
 
 bool SyslogSender::_sendFrame(const char* frame, size_t len) {
+#if defined(ARDUINO_ARCH_ESP32)
+    // Not from the lwIP core's own context. A UDP send from a task hands the
+    // datagram to the TCP/IP thread and waits for it; called from that thread
+    // — an lwIP callback such as the SNTP time-sync notification, which is
+    // where an application likes to log "time synchronised" — it waits for
+    // itself, for ever, and the whole network stack stops with it: no ping, no
+    // web server, no error. The same holds for any task holding the core lock.
+    // Dropped and counted instead.
+    if (sys_thread_tcpip(LWIP_CORE_LOCK_QUERY_HOLDER)) { ++_dropped; return false; }
+#endif
     if (!_lock()) { ++_dropped; return false; }
     bool ok = _udp.beginPacket(_ip, _port) == 1;
     if (ok) {

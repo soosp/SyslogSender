@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- ESP32: a message sent from the lwIP core's own context hung the whole
+  network stack. A UDP send from a task waits for the TCP/IP thread to carry
+  it out; sent from that thread — an lwIP callback such as the SNTP time-sync
+  notification, a natural place to log "time synchronised" — it waited for
+  itself, and the device stopped answering ping and every connection, with no
+  error and no restart. Such a message is now dropped and counted in
+  `dropped()`, as one the sender cannot take.
+
 ## [0.2.3] - 2026-12-05
 
 ### Fixed
